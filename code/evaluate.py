@@ -56,8 +56,13 @@ def _sample_xy(out, gen):
 
 
 @torch.no_grad()
-def evaluate(model, rallies, device="cpu", batch_size=64, num_samples=10, seed=0):
-    """Return {"next": {...}, "rollout": {...}, "best_of_k": {...}} averaged metrics."""
+def evaluate(model, rallies, device="cpu", batch_size=64, num_samples=10, seed=0, n_given=N_GIVEN):
+    """Return {"next": {...}, "rollout": {...}, "best_of_k": {...}} averaged metrics.
+
+    n_given: how many strokes the model is shown before forecasting (the paper's tau).
+    Every rally must be longer than n_given.
+    """
+    assert all(len(r["type"]) > n_given for r in rallies), "some rallies are too short for n_given"
     model.eval()
     gen = torch.Generator().manual_seed(seed)   # same samples every time -> comparable scores
     K = num_samples
@@ -72,17 +77,17 @@ def evaluate(model, rallies, device="cpu", batch_size=64, num_samples=10, seed=0
         # --- 1. next-stroke (teacher forcing): one forward pass over the true rally.
         out = model(player[:, :-1], shot[:, :-1], xy[:, :-1], player[:, 1:])
         keep = mask[:, 1:].clone()
-        keep[:, : N_GIVEN - 1] = False          # only score strokes 5, 6, ...
+        keep[:, : n_given - 1] = False          # only score strokes after the given ones
         s, n = _score(out["type_logits"].softmax(-1), out["mu"], shot[:, 1:], xy[:, 1:], keep)
         totals["next"] += s.cpu()
         n_strokes += int(n)
 
-        # --- 2 & 3. K sampled futures per rally, starting from the 4 given strokes.
+        # --- 2 & 3. K sampled futures per rally, starting from the given strokes.
         rep = lambda x: x.repeat_interleave(K, 0)                    # (B, ...) -> (B*K, ...)
         players, shots_k, xy_k, mask_k = rep(player), rep(shot), rep(xy), rep(mask)
-        p, t, q = players[:, :N_GIVEN], shots_k[:, :N_GIVEN], xy_k[:, :N_GIVEN]
+        p, t, q = players[:, :n_given], shots_k[:, :n_given], xy_k[:, :n_given]
         per_sample = torch.zeros(B * K, 3, device=device)            # summed ce, mae, mse
-        for step in range(N_GIVEN, T):
+        for step in range(n_given, T):
             out = model(p, t, q, players[:, 1: step + 1])
             last = {k: v[:, -1] for k, v in out.items()}
             probs = last["type_logits"].softmax(-1)
@@ -107,7 +112,7 @@ def evaluate(model, rallies, device="cpu", batch_size=64, num_samples=10, seed=0
             q = torch.cat([q, next_xy.unsqueeze(1)], 1)
 
         # Pick, for each rally, the future with the lowest ce + mae.
-        n_forecast = (mask.sum(1) - N_GIVEN).clamp(min=1).float()
+        n_forecast = (mask.sum(1) - n_given).clamp(min=1).float()
         per_sample = per_sample.view(B, K, 3) / n_forecast.view(B, 1, 1)
         best = (per_sample[..., 0] + per_sample[..., 1]).argmin(1)
         best_totals += per_sample[torch.arange(B), best].sum(0).cpu()

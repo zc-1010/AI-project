@@ -9,9 +9,16 @@ trained models), evaluate on the test set:
 
 Writes results/scores.json and a markdown table results/scores.md.
 
+With --tau, instead reproduces the paper's Table 1 setting: the model is shown
+tau = 2, 4 or 8 strokes and forecasts the rest, scored with the paper protocol
+(best-of-10, 10 runs). All three tau use the SAME test rallies, those with at
+least 9 strokes, so the only thing that changes is how much the model is shown.
+Writes results/scores_tau.json and results/scores_tau.md.
+
 Usage (from the repo root):
     python code/score.py                      # all runs
     python code/score.py markov lstm          # only these runs
+    python code/score.py --tau                # tau = 2/4/8 table for all runs
 """
 
 import argparse
@@ -54,6 +61,31 @@ def score_model(model, rallies):
     }
 
 
+TAUS = (2, 4, 8)
+
+
+def score_taus(model, rallies):
+    long_rallies = [r for r in rallies if len(r["type"]) > max(TAUS)]
+    out = {}
+    for tau in TAUS:
+        runs = [evaluate(model, long_rallies, num_samples=10, seed=s, n_given=tau)["best_of_k"]
+                for s in range(N_RUNS)]
+        out[str(tau)] = {k: mean_std(runs, k) for k in ("ce", "mse", "mae")}
+    return out, len(long_rallies)
+
+
+def tau_markdown(scores, n_rallies):
+    f = lambda d: f"{d['mean']:.3f} ± {d['std']:.3f}"
+    head = " | ".join(f"tau={t} {m}" for t in TAUS for m in ("ce", "mse", "mae"))
+    lines = [f"## Test set, tau = given strokes ({n_rallies} rallies with >= {max(TAUS) + 1} strokes)",
+             "", f"Paper protocol, best-of-10, mean ± std over {N_RUNS} sampling runs:", "",
+             f"| Run | {head} |", "|---" * (1 + 3 * len(TAUS)) + "|"]
+    for run, s in scores.items():
+        cells = " | ".join(f(s[str(t)][m]) for t in TAUS for m in ("ce", "mse", "mae"))
+        lines.append(f"| {run} | {cells} |")
+    return "\n".join(lines) + "\n"
+
+
 def to_markdown(scores):
     f = lambda d: f"{d['mean']:.3f} ± {d['std']:.3f}"
     lines = [
@@ -84,11 +116,24 @@ def to_markdown(scores):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="*", help="run folder names under results/ (default: all)")
+    ap.add_argument("--tau", action="store_true", help="score with tau = 2/4/8 given strokes")
     args = ap.parse_args()
 
     train, test = load_rallies("train"), load_rallies("test")
     run_dirs = ([RESULTS_DIR / r for r in args.runs] if args.runs else
                 sorted(d for d in RESULTS_DIR.iterdir() if (d / "metrics.json").exists()))
+
+    if args.tau:
+        out_path = RESULTS_DIR / "scores_tau.json"
+        scores = json.loads(out_path.read_text()) if out_path.exists() else {}
+        for d in run_dirs:
+            print(f"scoring {d.name} at tau = {TAUS} ...", flush=True)
+            scores[d.name], n = score_taus(load_run(d, train), test)
+            out_path.write_text(json.dumps(scores, indent=2))     # save after each run
+        md = tau_markdown(scores, n)
+        (RESULTS_DIR / "scores_tau.md").write_text(md)
+        print(md)
+        return
 
     out_path = RESULTS_DIR / "scores.json"
     scores = json.loads(out_path.read_text()) if out_path.exists() else {}
