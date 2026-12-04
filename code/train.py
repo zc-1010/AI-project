@@ -3,6 +3,9 @@
 Examples (run from the repo root, with .venv activated):
     python code/train.py --model markov
     python code/train.py --model lstm --epochs 40
+    python code/train.py --model shuttlenet
+    python code/train.py --model transformer                  # ShuttleNet with no player info
+    python code/train.py --model shuttlenet --fusion concat --run-name ablation_concat
 
 Everything for a run is saved in results/<run name>/:
     best.pt      model weights from the epoch with the best validation score
@@ -28,6 +31,7 @@ from baselines import LSTMBaseline, MarkovBaseline
 from data import RallyDataset, collate_rallies, load_rallies
 from evaluate import evaluate, format_metrics
 from modules import stroke_loss
+from shuttlenet import ShuttleNet
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
@@ -37,6 +41,12 @@ def build_model(name, train_rallies, args):
         return MarkovBaseline(train_rallies)
     if name == "lstm":
         return LSTMBaseline(d_model=args.d_model, dropout=args.dropout)
+    if name == "shuttlenet":
+        return ShuttleNet(d_model=args.d_model, dropout=args.dropout, fusion=args.fusion,
+                          use_player_stream=not args.no_player_stream)
+    if name == "transformer":
+        return ShuttleNet(d_model=args.d_model, dropout=args.dropout,
+                          use_player_emb=False, use_player_stream=False, fusion="concat")
     raise ValueError(f"unknown model {name!r}")
 
 
@@ -46,7 +56,7 @@ def val_score(m):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", required=True, choices=["markov", "lstm"])
+    ap.add_argument("--model", required=True, choices=["markov", "lstm", "transformer", "shuttlenet"])
     ap.add_argument("--run-name", default=None, help="folder name under results/ (default: model name)")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=32)
@@ -55,6 +65,10 @@ def main():
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--max-len", type=int, default=40, help="cut training rallies to this many strokes")
     ap.add_argument("--patience", type=int, default=8, help="stop after this many epochs without improvement")
+    ap.add_argument("--fusion", default="gated", choices=["gated", "concat"],
+                    help="ShuttleNet ablation: gated position-aware fusion or plain concat")
+    ap.add_argument("--no-player-stream", action="store_true",
+                    help="ShuttleNet ablation: drop the player extractor (keep player embeddings)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cpu")
     args = ap.parse_args()
