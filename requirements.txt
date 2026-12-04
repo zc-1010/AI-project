@@ -5,3 +5,4 @@ matplotlib==3.9.4
 scikit-learn==1.6.1
 tqdm==4.70.1
 streamlit==1.50.0
+plotly==7.1.0
