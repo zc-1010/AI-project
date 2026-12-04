@@ -3,9 +3,10 @@
 Examples (run from the repo root, with .venv activated):
     python code/train.py --model markov
     python code/train.py --model lstm --epochs 40
-    python code/train.py --model shuttlenet
-    python code/train.py --model transformer                  # ShuttleNet with no player info
-    python code/train.py --model shuttlenet --fusion concat --run-name ablation_concat
+    python code/train.py --model shuttlenet                   # paper-faithful ShuttleNet
+    python code/train.py --model shuttlenet_v1                # our first interpretation
+    python code/train.py --model transformer                  # plain causal Transformer, no players
+    python code/train.py --model shuttlenet --streams LB --run-name abl_no_A   # paper ablation "w/o A"
 
 Everything for a run is saved in results/<run name>/:
     best.pt      model weights from the epoch with the best validation score
@@ -32,21 +33,32 @@ from data import RallyDataset, collate_rallies, load_rallies
 from evaluate import evaluate, format_metrics
 from modules import stroke_loss
 from shuttlenet import ShuttleNet
+from shuttlenet_v1 import ShuttleNetV1
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 
 
 def build_model(name, train_rallies, args):
+    # getattr with defaults: runs saved before an option existed still load.
+    d = getattr(args, "d_model", None)
+    dropout = getattr(args, "dropout", 0.1)
     if name == "markov":
         return MarkovBaseline(train_rallies)
     if name == "lstm":
-        return LSTMBaseline(d_model=args.d_model, dropout=args.dropout)
+        return LSTMBaseline(d_model=d or 64, dropout=dropout)
     if name == "shuttlenet":
-        return ShuttleNet(d_model=args.d_model, dropout=args.dropout, fusion=args.fusion,
-                          use_player_stream=not args.no_player_stream)
+        return ShuttleNet(d_model=d or 32, dropout=dropout,
+                          streams=getattr(args, "streams", "LAB"),
+                          use_alpha=not getattr(args, "no_alpha", False),
+                          use_beta=not getattr(args, "no_beta", False),
+                          use_taa=not getattr(args, "no_taa", False),
+                          fusion=getattr(args, "fusion", "gated"))
+    if name == "shuttlenet_v1":
+        return ShuttleNetV1(d_model=d or 64, dropout=dropout, fusion=getattr(args, "fusion", "gated"),
+                            use_player_stream=not getattr(args, "no_player_stream", False))
     if name == "transformer":
-        return ShuttleNet(d_model=args.d_model, dropout=args.dropout,
-                          use_player_emb=False, use_player_stream=False, fusion="concat")
+        return ShuttleNetV1(d_model=d or 64, dropout=dropout,
+                            use_player_emb=False, use_player_stream=False, fusion="concat")
     raise ValueError(f"unknown model {name!r}")
 
 
@@ -56,19 +68,25 @@ def val_score(m):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", required=True, choices=["markov", "lstm", "transformer", "shuttlenet"])
+    ap.add_argument("--model", required=True, choices=["markov", "lstm", "transformer", "shuttlenet_v1", "shuttlenet"])
     ap.add_argument("--run-name", default=None, help="folder name under results/ (default: model name)")
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--d-model", type=int, default=64)
+    ap.add_argument("--d-model", type=int, default=None,
+                    help="hidden size (default: 32 for shuttlenet as in the paper, 64 otherwise)")
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--max-len", type=int, default=40, help="cut training rallies to this many strokes")
     ap.add_argument("--patience", type=int, default=8, help="stop after this many epochs without improvement")
     ap.add_argument("--fusion", default="gated", choices=["gated", "concat"],
-                    help="ShuttleNet ablation: gated position-aware fusion or plain concat")
+                    help="ShuttleNet: paper's gated fusion (PGFN) or plain concat + linear")
+    ap.add_argument("--streams", default="LAB",
+                    help="shuttlenet: which contexts to fuse, L=rally A/B=players (ablations: LB, LA, AB, L, ...)")
+    ap.add_argument("--no-alpha", action="store_true", help="shuttlenet ablation: w/o information weights")
+    ap.add_argument("--no-beta", action="store_true", help="shuttlenet ablation: w/o position weights")
+    ap.add_argument("--no-taa", action="store_true", help="shuttlenet ablation: w/o Type-Area Attention")
     ap.add_argument("--no-player-stream", action="store_true",
-                    help="ShuttleNet ablation: drop the player extractor (keep player embeddings)")
+                    help="shuttlenet_v1 only: drop the player extractor")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--device", default="cpu")
     args = ap.parse_args()
