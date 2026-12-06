@@ -1,0 +1,84 @@
+shuttlenet: 57,232 trainable parameters
+epoch   1 train loss 6.142 | val loss 5.033 ce 2.016 | score 5.033 (2s)  *
+epoch   2 train loss 5.000 | val loss 4.621 ce 1.795 | score 4.621 (2s)  *
+epoch   3 train loss 4.587 | val loss 4.234 ce 1.560 | score 4.234 (2s)  *
+epoch   4 train loss 4.236 | val loss 3.894 ce 1.448 | score 3.894 (2s)  *
+epoch   5 train loss 3.968 | val loss 3.672 ce 1.359 | score 3.672 (2s)  *
+epoch   6 train loss 3.805 | val loss 3.549 ce 1.285 | score 3.549 (2s)  *
+epoch   7 train loss 3.693 | val loss 3.466 ce 1.233 | score 3.466 (2s)  *
+epoch   8 train loss 3.629 | val loss 3.426 ce 1.195 | score 3.426 (2s)  *
+epoch   9 train loss 3.589 | val loss 3.373 ce 1.168 | score 3.373 (2s)  *
+epoch  10 train loss 3.547 | val loss 3.364 ce 1.152 | score 3.364 (2s)  *
+epoch  11 train loss 3.523 | val loss 3.342 ce 1.134 | score 3.342 (2s)  *
+epoch  12 train loss 3.503 | val loss 3.315 ce 1.122 | score 3.315 (2s)  *
+epoch  13 train loss 3.477 | val loss 3.315 ce 1.115 | score 3.315 (2s)  *
+epoch  14 train loss 3.472 | val loss 3.295 ce 1.107 | score 3.295 (2s)  *
+epoch  15 train loss 3.447 | val loss 3.279 ce 1.099 | score 3.279 (2s)  *
+epoch  16 train loss 3.434 | val loss 3.273 ce 1.089 | score 3.273 (2s)  *
+epoch  17 train loss 3.416 | val loss 3.256 ce 1.083 | score 3.256 (2s)  *
+epoch  18 train loss 3.403 | val loss 3.237 ce 1.079 | score 3.237 (2s)  *
+epoch  19 train loss 3.400 | val loss 3.224 ce 1.072 | score 3.224 (2s)  *
+epoch  20 train loss 3.388 | val loss 3.230 ce 1.072 | score 3.230 (2s)
+epoch  21 train loss 3.380 | val loss 3.231 ce 1.068 | score 3.231 (2s)
+epoch  22 train loss 3.369 | val loss 3.216 ce 1.066 | score 3.216 (2s)  *
+epoch  23 train loss 3.364 | val loss 3.209 ce 1.064 | score 3.209 (2s)  *
+epoch  24 train loss 3.353 | val loss 3.201 ce 1.060 | score 3.201 (2s)  *
+epoch  25 train loss 3.349 | val loss 3.206 ce 1.055 | score 3.206 (2s)
+epoch  26 train loss 3.343 | val loss 3.204 ce 1.054 | score 3.204 (2s)
+epoch  27 train loss 3.328 | val loss 3.194 ce 1.050 | score 3.194 (2s)  *
+epoch  28 train loss 3.325 | val loss 3.190 ce 1.049 | score 3.190 (2s)  *
+epoch  29 train loss 3.323 | val loss 3.179 ce 1.042 | score 3.179 (2s)  *
+epoch  30 train loss 3.319 | val loss 3.191 ce 1.040 | score 3.191 (2s)
+epoch  31 train loss 3.315 | val loss 3.186 ce 1.042 | score 3.186 (2s)
+epoch  32 train loss 3.297 | val loss 3.181 ce 1.044 | score 3.181 (2s)
+epoch  33 train loss 3.294 | val loss 3.174 ce 1.037 | score 3.174 (2s)  *
+epoch  34 train loss 3.294 | val loss 3.179 ce 1.037 | score 3.179 (2s)
+epoch  35 train loss 3.294 | val loss 3.176 ce 1.034 | score 3.176 (2s)
+epoch  36 train loss 3.287 | val loss 3.171 ce 1.030 | score 3.171 (2s)  *
+epoch  37 train loss 3.284 | val loss 3.168 ce 1.031 | score 3.168 (2s)  *
+epoch  38 train loss 3.276 | val loss 3.164 ce 1.026 | score 3.164 (2s)  *
+epoch  39 train loss 3.273 | val loss 3.170 ce 1.034 | score 3.170 (2s)
+epoch  40 train loss 3.267 | val loss 3.165 ce 1.027 | score 3.165 (2s)
+epoch  41 train loss 3.264 | val loss 3.155 ce 1.026 | score 3.155 (2s)  *
+epoch  42 train loss 3.266 | val loss 3.162 ce 1.025 | score 3.162 (2s)
+epoch  43 train loss 3.260 | val loss 3.154 ce 1.020 | score 3.154 (2s)  *
+epoch  44 train loss 3.255 | val loss 3.156 ce 1.024 | score 3.156 (2s)
+epoch  45 train loss 3.255 | val loss 3.151 ce 1.020 | score 3.151 (2s)  *
+epoch  46 train loss 3.248 | val loss 3.158 ce 1.024 | score 3.158 (2s)
+epoch  47 train loss 3.243 | val loss 3.154 ce 1.023 | score 3.154 (1s)
+epoch  48 train loss 3.246 | val loss 3.149 ce 1.020 | score 3.149 (2s)  *
+epoch  49 train loss 3.231 | val loss 3.147 ce 1.019 | score 3.147 (2s)  *
+epoch  50 train loss 3.240 | val loss 3.154 ce 1.021 | score 3.154 (2s)
+epoch  51 train loss 3.234 | val loss 3.161 ce 1.025 | score 3.161 (2s)
+epoch  52 train loss 3.225 | val loss 3.146 ce 1.018 | score 3.146 (2s)  *
+epoch  53 train loss 3.230 | val loss 3.145 ce 1.013 | score 3.145 (2s)  *
+epoch  54 train loss 3.218 | val loss 3.146 ce 1.014 | score 3.146 (2s)
+epoch  55 train loss 3.224 | val loss 3.151 ce 1.020 | score 3.151 (2s)
+epoch  56 train loss 3.215 | val loss 3.147 ce 1.015 | score 3.147 (2s)
+epoch  57 train loss 3.216 | val loss 3.145 ce 1.016 | score 3.145 (2s)
+epoch  58 train loss 3.215 | val loss 3.153 ce 1.020 | score 3.153 (2s)
+epoch  59 train loss 3.207 | val loss 3.141 ce 1.015 | score 3.141 (2s)  *
+epoch  60 train loss 3.212 | val loss 3.144 ce 1.016 | score 3.144 (2s)
+epoch  61 train loss 3.207 | val loss 3.149 ce 1.015 | score 3.149 (2s)
+epoch  62 train loss 3.206 | val loss 3.140 ce 1.013 | score 3.140 (2s)  *
+epoch  63 train loss 3.203 | val loss 3.144 ce 1.015 | score 3.144 (2s)
+epoch  64 train loss 3.193 | val loss 3.146 ce 1.015 | score 3.146 (2s)
+epoch  65 train loss 3.196 | val loss 3.139 ce 1.013 | score 3.139 (2s)  *
+epoch  66 train loss 3.192 | val loss 3.143 ce 1.011 | score 3.143 (2s)
+epoch  67 train loss 3.191 | val loss 3.135 ce 1.008 | score 3.135 (2s)  *
+epoch  68 train loss 3.183 | val loss 3.136 ce 1.007 | score 3.136 (3s)
+epoch  69 train loss 3.186 | val loss 3.140 ce 1.011 | score 3.140 (3s)
+epoch  70 train loss 3.180 | val loss 3.142 ce 1.012 | score 3.142 (2s)
+epoch  71 train loss 3.180 | val loss 3.140 ce 1.010 | score 3.140 (2s)
+epoch  72 train loss 3.182 | val loss 3.145 ce 1.013 | score 3.145 (2s)
+epoch  73 train loss 3.176 | val loss 3.138 ce 1.009 | score 3.138 (2s)
+epoch  74 train loss 3.171 | val loss 3.142 ce 1.014 | score 3.142 (2s)
+epoch  75 train loss 3.173 | val loss 3.136 ce 1.009 | score 3.136 (2s)
+epoch  76 train loss 3.171 | val loss 3.144 ce 1.013 | score 3.144 (2s)
+epoch  77 train loss 3.168 | val loss 3.128 ce 1.005 | score 3.128 (2s)  *
+epoch  78 train loss 3.162 | val loss 3.129 ce 1.003 | score 3.129 (2s)
+epoch  79 train loss 3.158 | val loss 3.127 ce 1.004 | score 3.127 (2s)  *
+epoch  80 train loss 3.157 | val loss 3.129 ce 1.007 | score 3.129 (2s)
+best model on val : next: ce 1.006 acc 0.556 mae 0.679  rollout: ce 1.895 acc 0.272 mae 0.719  best-of-10: ce 1.750 mae 0.740 mse 1.015
+best model on test: next: ce 1.060 acc 0.540 mae 0.726  rollout: ce 1.933 acc 0.236 mae 0.772  best-of-10: ce 1.830 mae 0.777 mse 1.094
+saved to /Users/czn/Desktop/ai_project/AI-project/results/ablations/no_B/seed1

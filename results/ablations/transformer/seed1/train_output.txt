@@ -1,0 +1,41 @@
+transformer: 106,064 trainable parameters
+epoch   1 train loss 4.115 | val loss 3.361 ce 1.095 | score 3.361 (1s)  *
+epoch   2 train loss 3.578 | val loss 3.236 ce 1.042 | score 3.236 (1s)  *
+epoch   3 train loss 3.448 | val loss 3.192 ce 1.032 | score 3.192 (1s)  *
+epoch   4 train loss 3.366 | val loss 3.131 ce 1.010 | score 3.131 (2s)  *
+epoch   5 train loss 3.308 | val loss 3.093 ce 1.005 | score 3.093 (2s)  *
+epoch   6 train loss 3.276 | val loss 3.062 ce 0.994 | score 3.062 (2s)  *
+epoch   7 train loss 3.238 | val loss 3.062 ce 0.999 | score 3.062 (1s)
+epoch   8 train loss 3.210 | val loss 3.057 ce 1.000 | score 3.057 (1s)  *
+epoch   9 train loss 3.192 | val loss 3.051 ce 1.000 | score 3.051 (1s)  *
+epoch  10 train loss 3.186 | val loss 3.016 ce 0.986 | score 3.016 (2s)  *
+epoch  11 train loss 3.180 | val loss 3.017 ce 0.990 | score 3.017 (2s)
+epoch  12 train loss 3.164 | val loss 3.029 ce 0.989 | score 3.029 (1s)
+epoch  13 train loss 3.156 | val loss 3.005 ce 0.981 | score 3.005 (2s)  *
+epoch  14 train loss 3.157 | val loss 3.011 ce 0.982 | score 3.011 (1s)
+epoch  15 train loss 3.148 | val loss 3.015 ce 0.986 | score 3.015 (1s)
+epoch  16 train loss 3.142 | val loss 3.021 ce 0.989 | score 3.021 (1s)
+epoch  17 train loss 3.145 | val loss 2.998 ce 0.982 | score 2.998 (1s)  *
+epoch  18 train loss 3.134 | val loss 3.009 ce 0.989 | score 3.009 (1s)
+epoch  19 train loss 3.135 | val loss 3.008 ce 0.988 | score 3.008 (1s)
+epoch  20 train loss 3.126 | val loss 2.995 ce 0.977 | score 2.995 (2s)  *
+epoch  21 train loss 3.128 | val loss 2.997 ce 0.975 | score 2.997 (1s)
+epoch  22 train loss 3.122 | val loss 2.988 ce 0.974 | score 2.988 (1s)  *
+epoch  23 train loss 3.124 | val loss 3.005 ce 0.980 | score 3.005 (1s)
+epoch  24 train loss 3.108 | val loss 3.005 ce 0.978 | score 3.005 (1s)
+epoch  25 train loss 3.106 | val loss 2.996 ce 0.973 | score 2.996 (2s)
+epoch  26 train loss 3.110 | val loss 2.980 ce 0.973 | score 2.980 (1s)  *
+epoch  27 train loss 3.110 | val loss 2.983 ce 0.975 | score 2.983 (1s)
+epoch  28 train loss 3.101 | val loss 3.000 ce 0.981 | score 3.000 (2s)
+epoch  29 train loss 3.099 | val loss 2.994 ce 0.977 | score 2.994 (2s)
+epoch  30 train loss 3.092 | val loss 3.011 ce 0.984 | score 3.011 (1s)
+epoch  31 train loss 3.094 | val loss 3.006 ce 0.986 | score 3.006 (1s)
+epoch  32 train loss 3.089 | val loss 2.991 ce 0.977 | score 2.991 (2s)
+epoch  33 train loss 3.087 | val loss 2.990 ce 0.980 | score 2.990 (1s)
+epoch  34 train loss 3.086 | val loss 2.986 ce 0.975 | score 2.986 (1s)
+epoch  35 train loss 3.084 | val loss 2.990 ce 0.973 | score 2.990 (1s)
+epoch  36 train loss 3.081 | val loss 3.003 ce 0.986 | score 3.003 (1s)
+no improvement for 10 epochs, stopping
+best model on val : next: ce 0.971 acc 0.579 mae 0.624  rollout: ce 1.876 acc 0.272 mae 0.766  best-of-10: ce 1.657 mae 0.744 mse 1.023
+best model on test: next: ce 1.038 acc 0.545 mae 0.666  rollout: ce 1.952 acc 0.234 mae 0.831  best-of-10: ce 1.886 mae 0.803 mse 1.154
+saved to /Users/czn/Desktop/ai_project/AI-project/results/ablations/transformer/seed1
