@@ -63,7 +63,8 @@ def run_one(name, seed, threads):
 
 def summarize():
     rows, table = {}, []
-    metrics = [("best-of-10 ce", "best_of_k", "ce"), ("best-of-10 mse", "best_of_k", "mse"),
+    metrics = [("next ce", "next", "ce"), ("next mae", "next", "mae"),
+               ("best-of-10 ce", "best_of_k", "ce"), ("best-of-10 mse", "best_of_k", "mse"),
                ("best-of-10 mae", "best_of_k", "mae"), ("rollout ce", "rollout", "ce"),
                ("rollout mae", "rollout", "mae")]
     for name, (label, _) in VARIANTS.items():
@@ -80,7 +81,8 @@ def summarize():
     md = "\n".join([
         "## Ablations (test set, 4 given strokes, mean ± std over training seeds)",
         "",
-        "best-of-10 = paper protocol with one sampling run; rollout = averaged K=10 forecast.",
+        "next = one stroke ahead from the true history (pure skill); best-of-10 = paper protocol",
+        "with one sampling run; rollout = averaged K=10 forecast.",
         "Lower is better for every column.",
         "",
         "| Variant | seeds | " + " | ".join(m[0] for m in metrics) + " |",
