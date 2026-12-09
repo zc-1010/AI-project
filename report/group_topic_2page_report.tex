@@ -1,0 +1,105 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/}{../results/case_study/}}
+
+\begin{document}
+
+\title{Does ShuttleNet Really Forecast Badminton Better?\\A Reproduction on ShuttleSet22}
+
+\author{\IEEEauthorblockN{[Your name]}
+\IEEEauthorblockA{STAT UN3108 Applied Deep Learning and AI, Columbia University\\
+Code: \url{https://github.com/zc-1010/AI-project}}}
+
+\maketitle
+
+\begin{abstract}
+ShuttleNet (Wang et al., AAAI 2022) forecasts the remaining strokes of a badminton rally by fusing a rally-level context with each player's context. We re-implement it in PyTorch and reproduce its main comparison, its ablation study (Table~2), its varying-context study (Table~1) and its case study on ShuttleSet22, with three training seeds per model. Under a fair training rule, a plain LSTM predicts the next stroke better than ShuttleNet (shot-type cross-entropy 1.020 vs.\ 1.073). ShuttleNet is lowest only on the paper's best-of-10 metric, by about one standard deviation, and we show that this metric rewards uncertainty: an ablated model that sees only one player's strokes is the worst predictor but scores best. ShuttleNet does learn real player styles (correlation 0.94 with true smash rates), but this does not lower average error.
+\end{abstract}
+
+\section{Introduction}
+Stroke forecasting asks: given the first $\tau$ strokes of a rally, what type of shot comes next and where will it land? ShuttleNet~\cite{shuttlenet} claims state-of-the-art results by modelling rally progress and player styles separately and fusing them with position-aware gates. We test that claim on the public ShuttleSet22 data~\cite{coachai} against simple baselines trained under identical conditions, and ask whether each of its components matters.
+
+\section{Data and Task}
+ShuttleSet22 (CoachAI Badminton Challenge 2023, Track~2) contains 3,128 professional singles rallies: 2,268 train, 350 validation and 510 test. Each stroke has a shot type (10 classes), a landing position $(x,y)$ in normalized court coordinates, and a hitter; players alternate. Following the challenge, $\tau=4$ strokes are given and all later strokes are predicted: a type distribution (scored by cross-entropy, CE) and a bivariate Gaussian over the landing spot (scored by mean absolute error per coordinate, MAE).
+
+\section{Methods}
+\textbf{ShuttleNet.} Shot-type and area embeddings, each summed with a player embedding and positional encoding, feed three extractors: a rally extractor over all strokes (L) and a shared player extractor over player A's and player B's strokes. The first layer uses Type-Area Attention (TAA), whose score sums the four type/area query-key products. A position-aware gated fusion combines the three contexts with information weights $\alpha$ and position weights $\beta$. The head adds the next hitter's embedding and outputs type logits and Gaussian parameters. We use the paper's sizes ($d=32$, 2 heads, 2 layers). Our one structural change is a single causal model instead of an encoder--decoder, so all models share one interface; every variant passes a causality test.
+
+\textbf{Baselines.} A first-order Markov model (transition counts), a 2-layer LSTM and a plain causal Transformer ($d=64$), with the same prediction head and loss (CE + Gaussian negative log-likelihood).
+
+\textbf{Training and selection.} Adam, learning rate $10^{-3}$, batch 32, at most 80 epochs, patience 10, keeping the epoch with the lowest validation loss; we also rerun the paper's schedule ($10^{-4}$, 150 epochs). Each model and each ablation is trained with 3 seeds (36 runs, CPU).
+
+\textbf{Evaluation.} (i) \emph{Next stroke}: teacher-forced one-step prediction, a direct measure of skill. (ii) \emph{Best-of-10} (paper protocol): sample 10 futures per rally, keep the one with lowest CE+MAE, average over 10 sampling runs. (iii) \emph{Best-of-6} (challenge protocol), score CE+MAE.
+
+\section{Results}
+\begin{table}[t]
+\caption{Test set (510 rallies), mean $\pm$ std over 3 training seeds. Lower is better.}
+\label{tab:main}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Model & Next CE & Next MAE & Best-of-10 CE \\
+\midrule
+Markov & 1.110 & 0.734 & 1.930 \\
+LSTM & \textbf{1.020}$\pm$.005 & \textbf{0.657} & 1.846$\pm$.020 \\
+Transformer & 1.032$\pm$.005 & 0.668 & 1.860$\pm$.033 \\
+ShuttleNet & 1.073$\pm$.009 & 0.716$\pm$.020 & \textbf{1.812}$\pm$.029 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Main comparison.} Table~\ref{tab:main}: the LSTM is best at predicting the next stroke, on both type and location; ShuttleNet only beats the Markov model there. ShuttleNet is lowest on best-of-10 CE, but its lead over the LSTM (0.034) is about one standard deviation across seeds. On the challenge protocol our ShuttleNet scores 2.830 (CE+MAE), slightly better than the official baseline's 2.877, which suggests the implementation is sound; the LSTM scores 2.783. With $\tau=2,4,8$ (Table~1 setting, 321 rallies with $\geq9$ strokes) all models improve together; ShuttleNet is marginally lowest on CE and the LSTM on MAE.
+
+
+\textbf{An iteration that changed the conclusion.} Our first version selected each run's epoch by a sampled rollout score. That score is noisy, so runs stopped anywhere between epoch 11 and 40, and ShuttleNet appeared clearly best (best-of-10 CE 1.717 vs.\ 1.814). After checking for leakage and wiring bugs, we switched to validation loss and retrained everything; the gap shrank to the values above.
+
+\begin{table}[t]
+\caption{Ablations (paper Table~2), test set, mean over 3 seeds.}\setlength{\tabcolsep}{4pt}
+\label{tab:abl}
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Variant & Next CE & Best-of-10 CE & Best-of-10 MAE \\
+\midrule
+ShuttleNet (full) & 1.073 & 1.812 & 0.784 \\
+w/o L & 1.066 & 1.810 & 0.771 \\
+w/o A & 1.070 & 1.841 & 0.778 \\
+w/o B & 1.069 & 1.836 & 0.779 \\
+w/o A + w/o B & 1.067 & 1.838 & 0.785 \\
+w/o A + w/o L & 1.431 & \textbf{1.637} & \textbf{0.743} \\
+w/o B + w/o L & 1.476 & 1.785 & 0.767 \\
+w/o $\beta$ & 1.075 & 1.808 & 0.774 \\
+w/o $\alpha$ & 1.072 & 1.839 & 0.763 \\
+w/o TAA & 1.073 & 1.833 & 0.773 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ablations.} Table~\ref{tab:abl}: removing TAA, $\alpha$, $\beta$, the rally stream or either player stream leaves next-stroke CE within 1.066--1.075, so no component measurably helps one-step skill on this data. The two variants that keep only one player's stream cannot see the opponent's last stroke and are far worse predictors (1.43, 1.48), yet they obtain the \emph{best} best-of-10 scores. Best-of-K keeps only the luckiest of $K$ samples, so a model that is uncertain spreads its samples and one lands close: the metric rewards diversity, not accuracy.
+
+\textbf{Paper training schedule.} With the paper's learning rate ($10^{-4}$) and 150 epochs (3 seeds), ShuttleNet is still improving at epoch 150 and predicts worse (next CE 1.137$\pm$.011, MAE 0.736), yet its best-of-10 CE \emph{improves} to 1.735$\pm$.009, below the LSTM trained the same way (1.806$\pm$.010; next CE 1.025). The same effect again: a less-trained, less certain model scores better under best-of-$K$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\columnwidth]{style_check.png}
+\caption{Each dot is a player: real smash rate after a lob (training data) vs.\ ShuttleNet's mean predicted P(smash) when that player is placed in 1,806 val/test lob situations ($r=0.94$).}
+\label{fig:style}
+\end{figure}
+
+\textbf{Case study.} As in the paper, we keep one real rally fixed and swap the player hitting stroke 6. For an attacking player ShuttleNet predicts a smash with probability 0.68 (their real rate after a lob: 0.62); for a cautious player 0.24 (real: 0.24). Across 20 frequent players the correlation is 0.94 (Fig.~\ref{fig:style}). The player embeddings therefore learn genuine style, but the shot history already carries most of this information, so average error does not improve.
+
+\section{Discussion and Limitations}
+We reproduce ShuttleNet's qualitative behaviour (player-aware forecasts) but not its quantitative advantage. Limitations: we use ShuttleSet22, not the paper's dataset version; a causal model rather than an encoder--decoder; three seeds per model; and we do not compare against the paper's other published baselines (CF-LSTM, dNRI, DMA-Nets), since our question is whether ShuttleNet beats strong generic sequence models trained identically.
+
+\section{Conclusion}
+On ShuttleSet22, a simple LSTM is the better stroke forecaster. ShuttleNet's advantage appears only on best-of-$K$ scoring, which we show can be improved by \emph{removing} information or by training \emph{less}. We recommend reporting one-step metrics alongside best-of-$K$, and fixing the model-selection rule across all compared models.
+
+\begin{thebibliography}{1}
+\bibitem{shuttlenet} W.-Y. Wang, H.-H. Shuai, K.-S. Chang, and W.-C. Peng, ``ShuttleNet: Position-aware fusion of rally progress and player styles for stroke forecasting in badminton,'' in \emph{Proc. AAAI}, 2022.
+\bibitem{coachai} CoachAI Badminton Challenge 2023, Track 2: Stroke Forecasting. \url{https://github.com/wywyWang/CoachAI-Projects}
+\end{thebibliography}
+
+\end{document}

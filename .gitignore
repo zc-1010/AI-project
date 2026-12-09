@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# LaTeX build files
+*.aux
+*.out
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+.DS_Store
