@@ -13,8 +13,13 @@ Everything for a run is saved in results/<run name>/:
     log.csv      training loss and validation metrics after every epoch
     metrics.json final val and test metrics of the best model, plus settings
 
-The validation score used to pick the best epoch is rollout ce + rollout mae
-(the real forecasting task, both lower-is-better).
+The best epoch is picked by VALIDATION LOSS: the same loss as in training
+(shot-type cross-entropy + landing-position NLL), on the val rallies' true
+strokes. It is cheap and stable, so every model gets a fair training length.
+
+(Our first rule picked the epoch with the best sampled rollout score. That
+score is noisy, so some runs stopped after ~12 epochs and others never
+stopped, which biased the ablation study. `--select rollout` restores it.)
 """
 
 import argparse
@@ -63,21 +68,39 @@ def build_model(name, train_rallies, args):
 
 
 def val_score(m):
+    """Old selection rule (--select rollout): sampled rollout ce + mae."""
     return m["rollout"]["ce"] + m["rollout"]["mae"]
+
+
+@torch.no_grad()
+def val_loss(model, rallies, device, batch_size=128):
+    """Training loss (ce + nll) on the true val rallies, averaged over strokes."""
+    model.eval()
+    loader = DataLoader(RallyDataset(rallies), batch_size=batch_size, collate_fn=collate_rallies)
+    total, ce_sum, n = 0.0, 0.0, 0
+    for b in loader:
+        player, shot, xy, mask = (b[k].to(device) for k in ("player", "type", "xy", "mask"))
+        out = model(player[:, :-1], shot[:, :-1], xy[:, :-1], player[:, 1:])
+        loss, ce, _ = stroke_loss(out, shot[:, 1:], xy[:, 1:], mask[:, 1:])
+        k = int(mask[:, 1:].sum())
+        total, ce_sum, n = total + loss.item() * k, ce_sum + ce.item() * k, n + k
+    return total / n, ce_sum / n
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True, choices=["markov", "lstm", "transformer", "shuttlenet_v1", "shuttlenet"])
     ap.add_argument("--run-name", default=None, help="folder name under results/ (default: model name)")
-    ap.add_argument("--epochs", type=int, default=40)
+    ap.add_argument("--epochs", type=int, default=80, help="maximum number of epochs")
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--d-model", type=int, default=None,
                     help="hidden size (default: 32 for shuttlenet as in the paper, 64 otherwise)")
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--max-len", type=int, default=40, help="cut training rallies to this many strokes")
-    ap.add_argument("--patience", type=int, default=8, help="stop after this many epochs without improvement")
+    ap.add_argument("--patience", type=int, default=10, help="stop after this many epochs without improvement")
+    ap.add_argument("--select", default="val_loss", choices=["val_loss", "rollout"],
+                    help="how to pick the best epoch (see the top of this file)")
     ap.add_argument("--fusion", default="gated", choices=["gated", "concat"],
                     help="ShuttleNet: paper's gated fusion (PGFN) or plain concat + linear")
     ap.add_argument("--streams", default="LAB",
@@ -109,8 +132,7 @@ def main():
         best, bad_epochs = float("inf"), 0
         with open(out_dir / "log.csv", "w", newline="") as f:
             log = csv.writer(f)
-            log.writerow(["epoch", "train_loss", "train_ce", "train_nll",
-                          "val_next_ce", "val_next_mae", "val_roll_ce", "val_roll_acc", "val_roll_mae"])
+            log.writerow(["epoch", "train_loss", "train_ce", "train_nll", "val_loss", "val_ce", "selection_score"])
             for epoch in range(1, args.epochs + 1):
                 model.train()
                 start, sums, n = time.time(), np.zeros(3), 0
@@ -125,27 +147,27 @@ def main():
                     sums += [loss.item(), ce.item(), nll.item()]
                     n += 1
                 sums /= n
-                m = evaluate(model, val, args.device)
-                score = val_score(m)
+                v_loss, v_ce = val_loss(model, val, args.device)
+                score = v_loss if args.select == "val_loss" else val_score(evaluate(model, val, args.device))
                 improved = score < best
                 if improved:
                     best, bad_epochs = score, 0
                     torch.save(model.state_dict(), out_dir / "best.pt")
                 else:
                     bad_epochs += 1
-                log.writerow([epoch, *np.round(sums, 4),
-                              *(round(m[a][b], 4) for a, b in [("next", "ce"), ("next", "mae"),
-                                ("rollout", "ce"), ("rollout", "acc"), ("rollout", "mae")])])
+                log.writerow([epoch, *np.round(sums, 4), round(v_loss, 4), round(v_ce, 4), round(score, 4)])
                 f.flush()
-                print(f"epoch {epoch:3d} loss {sums[0]:.3f} ({time.time() - start:.0f}s) | val "
-                      f"{format_metrics(m)}{'  *' if improved else ''}")
+                print(f"epoch {epoch:3d} train loss {sums[0]:.3f} | val loss {v_loss:.3f} ce {v_ce:.3f} "
+                      f"| score {score:.3f} ({time.time() - start:.0f}s){'  *' if improved else ''}", flush=True)
                 if bad_epochs >= args.patience:
                     print(f"no improvement for {args.patience} epochs, stopping")
                     break
+        results_epochs = epoch
         model.load_state_dict(torch.load(out_dir / "best.pt"))
 
     results = {"val": evaluate(model, val, args.device), "test": evaluate(model, test, args.device),
-               "params": n_params, "args": vars(args)}
+               "params": n_params, "epochs_trained": results_epochs if n_params > 0 else 0,
+               "args": vars(args)}
     for split in ("val", "test"):
         print(f"best model on {split:4s}: {format_metrics(results[split])}")
     with open(out_dir / "metrics.json", "w") as f:
