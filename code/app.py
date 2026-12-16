@@ -233,13 +233,12 @@ left, right = st.columns([3, 2])
 with left:
     show_samples = st.checkbox("Show sampled futures", value=True)
     st.plotly_chart(court_figure(np.asarray(xy[:tau]), given_types, future_true, mus, samples,
-                                 show_samples, tau), width="stretch")
+                                 show_samples, tau))
     st.caption("Coordinates are ShuttleSet22's normalized landing positions; the net is y = 0. "
                "Hover over any point for details.")
 with right:
     hitter = a if tau % 2 == 0 else b
-    st.plotly_chart(next_stroke_bars(probs[0], f"Stroke {tau + 1}: what will player {hitter} play?"),
-                    width="stretch")
+    st.plotly_chart(next_stroke_bars(probs[0], f"Stroke {tau + 1}: what will player {hitter} play?"))
     if r is not None:
         true_types = r["type"][tau:] - 1
         p_true = probs[np.arange(horizon), true_types]
